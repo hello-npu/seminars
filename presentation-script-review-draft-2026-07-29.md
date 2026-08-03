@@ -1,6 +1,6 @@
 # GPU vs NPU v11 — 전체 발표 대본
 
-- 기준 파일: `out/gpu-vs-npu-execution/gpu-vs-npu-execution_v11.pptx`
+- 기준 파일: `02_GPU_vs_NPU.pptx`
 - 기준 시각: 2026-07-29 17:13 KST
 - SHA-256: `278ada7cfcba576091c6f5e73bcd587db889be51c5782b51ef722d432f4cdc74`
 - 목표 시간: 본 발표 약 24분, 현장 호흡 약 1분
