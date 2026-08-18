@@ -1,0 +1,56 @@
+%% NPU 선수 지식 개념 관계도
+%% 이 문서에서 새로 구성한 교육용 도식이며 원본 도판을 그대로 복제하지 않았다.
+%% 재구성 근거:
+%% - Eyeriss, ISCA 2016, Fig. 1 and Sections II, IV-V
+%% - Sze et al., Proc. IEEE 2017, Sections VI-VII and Figs. 25-30
+%% - Fused-Layer CNN Accelerators, MICRO 2016
+%%{init: {"theme":"base","flowchart":{"curve":"linear","nodeSpacing":35,"rankSpacing":55},"themeVariables":{"fontFamily":"Apple SD Gothic Neo, Noto Sans KR, Arial, sans-serif","fontSize":"18px","lineColor":"#64748b","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"}}}%%
+flowchart TB
+  subgraph WORK["① 계산과 배치"]
+    direction LR
+    OP["CONV<br/>ifmap · weight → feature map<br/><br/>GEMM<br/>A × B → C"]
+    TILE["tiling<br/>RF·SRAM에 맞는<br/>tile로 분할"]
+    MAP["dataflow mapping<br/><b>WS</b>: weight 유지<br/><b>OS</b>: psum 유지<br/><b>RS</b>: filter·input·psum<br/>재사용<br/><b>NLR</b>: RF 재사용 없음"]
+    OP --> TILE --> MAP
+  end
+
+  subgraph HIER["② 저장 계층과 데이터 이동"]
+    direction LR
+    DRAM[("DRAM / HBM<br/>큰 backing store<br/>용량↑ · 거리↑")]
+    SRAM[("온칩 SRAM<br/>global buffer<br/>tile 보관")]
+    NOC["NoC · PE array<br/>전달 · multicast<br/>reduction"]
+    RF[("PE-local RF<br/>operand 보관<br/>용량↓ · 거리↓")]
+    MAC["MAC<br/>곱셈-누산"]
+    ACC[("accumulator<br/>partial sum(psum)<br/>유지·갱신")]
+
+    DRAM <-->|"memory interface"| SRAM
+    SRAM <-->|"NoC traffic"| NOC
+    NOC <-->|"load · forwarding"| RF
+    RF -->|"weight · activation"| MAC
+    MAC <-->|"누산"| ACC
+  end
+
+  MAP -->|"tile·dataflow를<br/>PE에 매핑"| NOC
+
+  subgraph OPT["③ 데이터 이동을 더 줄이는 기법"]
+    direction LR
+    PIM["PIM<br/>compute를 memory<br/>내부·근처로 이동"]
+    FUSION["fusion<br/>중간 activation을<br/>온칩에서 바로 전달"]
+    SPARSE["sparsity<br/>0의 저장·전송·연산<br/>건너뛰기"]
+  end
+
+  PIM -. "DRAM↔chip 이동 감소<br/>내부 비용은 남음" .-> DRAM
+  FUSION -. "중간 DRAM write/read 감소" .-> SRAM
+  SPARSE -. "value traffic·MAC 감소<br/>metadata 비용은 증가" .-> NOC
+
+  classDef workload fill:#e8f1ff,stroke:#4472c4,color:#172b4d,stroke-width:1.5px;
+  classDef flow fill:#f3ebff,stroke:#7451a6,color:#2f1b49,stroke-width:1.5px;
+  classDef memory fill:#fff3d6,stroke:#b7791f,color:#4a2c00,stroke-width:1.5px;
+  classDef compute fill:#e7f7ef,stroke:#2f855a,color:#173b2b,stroke-width:1.5px;
+  classDef opt fill:#ffe9e7,stroke:#c0564a,color:#521f1a,stroke-width:1.5px;
+
+  class OP,TILE workload;
+  class MAP flow;
+  class DRAM,SRAM,RF,ACC memory;
+  class NOC,MAC compute;
+  class FUSION,SPARSE,PIM opt;

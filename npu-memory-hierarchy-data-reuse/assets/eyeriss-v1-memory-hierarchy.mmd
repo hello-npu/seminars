@@ -1,0 +1,53 @@
+%% 실제 구현 사례: Eyeriss v1 메모리 계층
+%% 외부 도판을 복사하지 않고 아래 1차 자료를 바탕으로 다시 그린 교육용 구조도다.
+%% - Y.-H. Chen, Architecture Design for Highly Flexible and Energy-Efficient Deep Neural Network Processors, MIT, 2018, Fig. 4-1 and Table 4.3
+%% - Y.-H. Chen et al., Eyeriss, IEEE JSSC 52(1), 2017, DOI: 10.1109/JSSC.2016.2616357
+%%{init: {"theme":"base","flowchart":{"curve":"linear","nodeSpacing":36,"rankSpacing":46,"htmlLabels":true},"themeVariables":{"fontFamily":"Apple SD Gothic Neo, Noto Sans KR, Arial, sans-serif","fontSize":"18px","lineColor":"#64748b","clusterBkg":"#f8fafc","clusterBorder":"#475569"}}}%%
+flowchart TB
+  DRAM[("<b>오프칩 DRAM</b><br/>전체 weight·activation<br/>큰 backing store")]
+
+  subgraph CHIP["Eyeriss v1 가속기 칩 · 실제 65 nm 제작 사례"]
+    direction TB
+
+    subgraph MAIN["칩 내부의 주 데이터 경로"]
+      direction LR
+      LINK["비동기 FIFO·<b>RLC CODEC</b><br/><small>Run-Length Compression<br/>연속 0 압축·복원<br/>64-bit 양방향 link</small>"]
+      GLB[("<b>108 KB Global Buffer</b><br/><b>온칩 SRAM</b><br/>weight·activation·psum/output tile")]
+      NOC["<b>NoC</b><br/>multicast·이웃 전달<br/><small>저장소가 아니라 이동 경로</small>"]
+      GRID["<b>12 × 14 PE Array</b><br/>168 PEs<br/><small>PE  PE  PE ··· PE<br/>⋮&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;⋮<br/>PE  PE  PE ··· PE</small>"]
+
+      LINK <-->|"weight·activation read<br/>output write"| GLB
+      GLB <-->|"tile 공급·회수"| NOC
+      NOC <-->|"PE별 전달·공유"| GRID
+    end
+
+    subgraph ONEPE["PE 하나 확대 · 연산에 가장 가까운 로컬 저장소"]
+      direction LR
+      WSP[("weight scratchpad<br/><b>448 B SRAM</b>")]
+      IREG[("activation scratchpad<br/><b>24 B registers</b>")]
+      MAC["<b>16-bit MAC</b><br/>곱셈·누산"]
+      PREG[("psum scratchpad<br/><b>48 B registers</b>")]
+      WSP --> MAC
+      IREG --> MAC
+      MAC <--> PREG
+    end
+
+    GRID -. "대표 PE의 내부" .-> ONEPE
+  end
+
+  DRAM <-->|"칩 경계 통과 · DRAM traffic"| LINK
+
+  NOTE["<b>읽는 방향</b><br/>DRAM → 온칩 SRAM → NoC → PE 로컬 저장소 → MAC<br/><small>오른쪽으로 갈수록 보통 용량은 작아지고 계산에 가까워진다.</small>"]
+  CHIP --- NOTE
+
+  classDef dram fill:#ffedd5,stroke:#c2410c,color:#431407,stroke-width:2px;
+  classDef storage fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px;
+  classDef movement fill:#dcfce7,stroke:#16a34a,color:#052e16,stroke-width:2px;
+  classDef compute fill:#f3e8ff,stroke:#7e22ce,color:#3b0764,stroke-width:2px;
+  classDef note fill:#fff7ed,stroke:#ea580c,color:#431407,stroke-width:1.5px;
+
+  class DRAM dram;
+  class GLB,WSP,IREG,PREG storage;
+  class LINK,NOC movement;
+  class GRID,MAC compute;
+  class NOTE note;
