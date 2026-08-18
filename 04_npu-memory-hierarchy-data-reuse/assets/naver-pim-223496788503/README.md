@@ -2,7 +2,7 @@
 
 - 확인일: 2026-08-13 (KST)
 - 블로그: Song 전자공학, [「PIM (Processing In Memory) & PIM의 분류(PNM / Digital PIM / Analog PIM)」](https://blog.naver.com/songsite123/223496788503), 2024-07-01
-- 사용 목적: `STUDY_GUIDE.md` 6장의 PIM 입문 설명
+- 사용 목적: `04_npu-memory-hierarchy-data-reuse.md` 6장의 PIM 입문 설명
 - 사용 원칙: 블로그의 설명을 축자 복제하지 않고 학습용으로 재구성했으며, 도판의 저작권은 원작성자에게 있다.
 
 | 로컬 파일 | 블로그가 연결한 원출처·맥락 | SHA-256 |
