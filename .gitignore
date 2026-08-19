@@ -1,0 +1,8 @@
+# macOS
+.DS_Store
+
+# JetBrains IDE
+.idea/
+
+# Claude Code session/agent data
+.claude/
